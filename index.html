@@ -336,7 +336,7 @@ const S=[
  {id:'garibaldi',n:'Corso Garibaldi (zona Duomo)',z:'A',re:'^corso garibaldi',pt:[41.1306,14.7775],clip:{c:[41.1306,14.7766],r:230}},
  {id:'dogana',n:'Piazza Dogana',z:'A',re:'dogana',pt:[41.1297,14.7752]},
  {id:'orsini',n:'Piazza Orsini',z:'A',re:'orsini',pt:[41.1302,14.7762]},
- {id:'rummo',n:'Via Rummo',z:'A',re:'^via.*rummo',pt:[41.1292,14.7742]},
+ {id:'rummo',n:'Via Rummo',z:'A',re:'rummo',pt:[41.1292,14.7742]},
  {id:'episcopio',n:'Via Episcopio',z:'A',re:'episcopio',pt:[41.1311,14.7762]},
  {id:'ivnov',n:'Piazza IV Novembre',z:'A',re:'iv novembre|4 novembre|quattro novembre',pt:[41.1318,14.7852]},
  {id:'perasso',n:'Via Perasso',z:'A',re:'perasso',pt:[41.1322,14.7862]},
@@ -469,29 +469,34 @@ const destIcon=L.divIcon({className:'',html:'<div class="pin">📍</div>',iconSi
 const pkIcon=(t,c)=>L.divIcon({className:'',html:`<div class="pk" style="--c:${c}">${t}</div>`,iconSize:[26,26],iconAnchor:[13,13]});
 
 /* ---------------- geometria da OpenStreetMap ---------------- */
-const GEO_KEY='bn-geo-v2';
+const GEO_KEY='bn-geo-v3';
+function parseOsm(j){const g={};
+  for(const el of j.elements||[]){
+    const t=el.tags||{};if(!(t.highway||t.place||t.amenity==='parking'||t.area))continue;
+    const s=S.find(s=>s.rx.test(t.name||''));if(!s||!el.geometry)continue;
+    let pts=el.geometry.map(p=>[+(+p.lat).toFixed(6),+(+p.lon).toFixed(6)]);
+    if(s.clip){pts=pts.filter(p=>hav(p,s.clip.c)<=s.clip.r);if(pts.length<2)continue}
+    if(pts.length<2||hav(pts[0],CENTER)>4500)continue;
+    (g[s.id]=g[s.id]||[]).push(pts);
+  }return g}
 function applyGeo(g){let n=0;for(const s of S){if(g[s.id]&&g[s.id].length){s.lines=g[s.id];n++}}return n}
 async function loadGeo(){
   const c=store.get(GEO_KEY,null);
   if(c&&Date.now()-c.t<30*864e5){const n=applyGeo(c.g);setGeo(n);drawStreets();render();return}
   drawStreets();setGeo(0,'scarico le strade…');
   try{
-    const re=S.map(s=>s.re.replace(/\^|\.\*/g,'')).join('|');
-    const q=`[out:json][timeout:25];way["name"~"${re}",i](41.100,14.720,41.160,14.830);out tags geom;`;
     let j=null;
-    for(const ep of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){
-      try{const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){j=await r.json();break}}catch(e){}
+    try{const r=await fetch('osm-streets.json',{cache:'no-cache'});if(r.ok)j=await r.json()}catch(e){}
+    if(!j||!(j.elements||[]).length){
+      const re=S.map(s=>s.re.replace(/\^|\.\*/g,'')).join('|');
+      const q=`[out:json][timeout:25];way["name"~"${re}",i](41.100,14.720,41.160,14.830);out tags geom;`;
+      for(const ep of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){
+        try{const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){j=await r.json();if((j.elements||[]).length)break}}catch(e){}
+      }
     }
-    if(!j)throw 0;const g={};
-    for(const el of j.elements||[]){
-      const t=el.tags||{};if(!(t.highway||t.place||t.amenity==='parking'||t.area))continue;
-      const s=S.find(s=>s.rx.test(t.name||''));if(!s||!el.geometry)continue;
-      let pts=el.geometry.map(p=>[+p.lat.toFixed(6),+p.lon.toFixed(6)]);
-      if(s.clip){pts=pts.filter(p=>hav(p,s.clip.c)<=s.clip.r);if(pts.length<2)continue}
-      if(hav(pts[0],CENTER)>4500)continue;
-      (g[s.id]=g[s.id]||[]).push(pts);
-    }
-    store.set(GEO_KEY,{t:Date.now(),g});const n=applyGeo(g);setGeo(n);drawStreets();render();
+    if(!j)throw 0;const g=parseOsm(j),n=applyGeo(g);
+    if(n>=10)store.set(GEO_KEY,{t:Date.now(),g});
+    setGeo(n);drawStreets();render();
   }catch(e){setGeo(0,'offline: posizioni approssimate')}
 }
 function setGeo(n,msg){$('geoState').textContent=msg||`Geometria strade: ${n}/${S.length} da OpenStreetMap${n<S.length?' (le altre approssimate)':''}.`}
