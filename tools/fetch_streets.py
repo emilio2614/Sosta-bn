@@ -40,7 +40,7 @@ def overpass():
 
 
 def osm_api():
-    lat0, lat1, lon0, lon1 = 41.115, 41.145, 14.755, 14.805
+    lat0, lat1, lon0, lon1 = 41.110, 41.150, 14.745, 14.815
     step = 0.01
     nodes, ways = {}, {}
     lat = lat0

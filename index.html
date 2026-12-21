@@ -333,7 +333,7 @@ const S=[
  {id:'nuovacalore',n:'Via Nuova Calore',z:'A',re:'nuova calore',pt:[41.1338,14.7772]},
  {id:'corsove',n:'Corso Vittorio Emanuele',z:'A',re:'corso vittorio emanuele',pt:[41.1330,14.7830]},
  {id:'goduti',n:'Via Ennio Goduti',z:'A',re:'goduti',pt:[41.1312,14.7745]},
- {id:'garibaldi',n:'Corso Garibaldi (zona Duomo)',z:'A',re:'^corso garibaldi',pt:[41.1306,14.7775],clip:{c:[41.1306,14.7766],r:230}},
+ {id:'garibaldi',n:'Corso Garibaldi (zona Duomo)',z:'A',re:'corso (giuseppe )?garibaldi',pt:[41.1306,14.7775],clip:{c:[41.1306,14.7766],r:230}},
  {id:'dogana',n:'Piazza Dogana',z:'A',re:'dogana',pt:[41.1297,14.7752]},
  {id:'orsini',n:'Piazza Orsini',z:'A',re:'orsini',pt:[41.1302,14.7762]},
  {id:'rummo',n:'Via Rummo',z:'A',re:'rummo',pt:[41.1292,14.7742]},
@@ -348,9 +348,9 @@ const S=[
  {id:'xxv',n:'Via XXV Luglio',z:'B',re:'xxv luglio|25 luglio',pt:[41.1305,14.7885],abb:'372–383'},
  {id:'mrusso',n:'Via Mariano Russo',z:'B',re:'mariano russo',pt:[41.1315,14.7900],abb:'403–409'},
  {id:'diacono',n:'Via Paolo Diacono',z:'B',re:'diacono',pt:[41.1322,14.7808],abb:'38–60'},
- {id:'manfredi',n:'Lungocalore Manfredi di Svevia',z:'B',re:'manfredi di svevia',pt:[41.1350,14.7795],abb:'dal 266'},
+ {id:'manfredi',n:'Lungocalore Manfredi di Svevia',z:'B',re:'lungocalore manfredi',pt:[41.1350,14.7795],abb:'dal 266'},
  {id:'grimoaldo',n:'Via Grimoaldo Re',z:'B',re:'grimoaldo',pt:[41.1340,14.7760],abb:'231–245'},
- {id:'pacca',n:'Piazza Cardinal Pacca',z:'B',re:'pacca',pt:[41.1322,14.7818],abb:'597–616'},
+ {id:'pacca',n:'Piazza Cardinal Pacca',z:'B',re:'cardinal pacca|cardinale bartolomeo pacca|cardinale pacca',pt:[41.1322,14.7818],abb:'597–616'},
  {id:'risorg',n:'Piazza Risorgimento (V.le Mellusi)',z:'B',re:'risorgimento',pt:[41.1252,14.7915],abb:'1253–1305'},
  {id:'catullo',n:'Piazzale Catullo',z:'B',re:'catullo',pt:[41.1283,14.7722],abb:'750–765'},
  {id:'pertini',n:'Via Pertini',z:'B',re:'pertini',pt:[41.1238,14.7935],abb:'1125–1150'},
@@ -364,14 +364,14 @@ const S=[
  {id:'atlantici',n:'Viale degli Atlantici',z:'B',re:'atlantici',pt:[41.1285,14.7875]},
  {id:'giustiniani',n:'Via Giustiniani',z:'B',re:'giustiniani',pt:[41.1245,14.7925]},
  {id:'flora',n:'Via Francesco Flora',z:'B',re:'francesco flora|via flora',pt:[41.1235,14.7950]},
- {id:'decaro',n:'Via Raffaele De Caro',z:'B',re:'de caro',pt:[41.1255,14.7940]},
+ {id:'decaro',n:'Via Raffaele De Caro',z:'B',re:'raffaele de caro',pt:[41.1255,14.7940]},
  {id:'sala',n:'Via Nicola Sala',z:'B',re:'nicola sala',pt:[41.1230,14.7925]},
  {id:'dante',n:'Corso Dante',z:'B',re:'corso dante',pt:[41.1325,14.7825]},
  {id:'posillipo',n:'Via Posillipo',z:'B',re:'posillipo',pt:[41.1335,14.7800]},
  {id:'bissolati',n:'Piazza Bissolati',z:'B',re:'bissolati',pt:[41.1300,14.7900]},
  {id:'mariani',n:'Via Mariani',z:'B',re:'mariani',pt:[41.1350,14.7840]},
  {id:'mattei',n:'Via Mattei',z:'B',re:'mattei',pt:[41.1360,14.7900]},
- {id:'puglie',n:'Via delle Puglie',z:'B',re:'delle puglie',pt:[41.1290,14.7930]}
+ {id:'puglie',n:'Via delle Puglie',z:'B',re:'^via delle puglie',pt:[41.1290,14.7930]}
 ];
 S.forEach(s=>{s.lines=[[s.pt]];s.rx=new RegExp(s.re,'i')});
 const CENTER=[41.1305,14.7820];
@@ -488,7 +488,7 @@ async function loadGeo(){
     let j=null;
     try{const r=await fetch('osm-streets.json',{cache:'no-cache'});if(r.ok)j=await r.json()}catch(e){}
     if(!j||!(j.elements||[]).length){
-      const re=S.map(s=>s.re.replace(/\^|\.\*/g,'')).join('|');
+      const re=S.map(s=>s.re).join('|');
       const q=`[out:json][timeout:25];way["name"~"${re}",i](41.100,14.720,41.160,14.830);out tags geom;`;
       for(const ep of['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter']){
         try{const r=await fetch(ep,{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});if(r.ok){j=await r.json();if((j.elements||[]).length)break}}catch(e){}
