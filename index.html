@@ -386,8 +386,10 @@ const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.
 function proj(p){return[(p[1]-CENTER[1])*Math.cos(CENTER[0]*Math.PI/180)*111320,(p[0]-CENTER[0])*110540]}
 function unproj(x){return[x[1]/110540+CENTER[0],x[0]/(Math.cos(CENTER[0]*Math.PI/180)*111320)+CENTER[1]]}
 function hav(a,b){const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function inPoly(P,poly){let ins=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=proj(poly[i]),b=proj(poly[j]);if(((a[1]>P[1])!==(b[1]>P[1]))&&(P[0]<(b[0]-a[0])*(P[1]-a[1])/(b[1]-a[1])+a[0]))ins=!ins}return ins}
 function distTo(p,s){
   const P=proj(p);let best={d:1e9,at:s.pt};
+  for(const A of s.areas||[])if(inPoly(P,A))return{d:0,at:p};
   for(const L of s.lines){
     if(L.length===1){const d=hav(p,L[0]);if(d<best.d)best={d,at:L[0]};continue}
     for(let i=0;i<L.length-1;i++){
@@ -454,6 +456,10 @@ function drawStreets(){
     hull=H.map(p=>{const dx=p[0]-c[0],dy=p[1]-c[1],l=Math.hypot(dx,dy)||1;return[p[0]+dx/l*45,p[1]+dy/l*45]});
     L.polygon(hull.map(unproj),{color:COL.A,weight:1,opacity:.5,dashArray:'4 6',fillColor:COL.A,fillOpacity:.07,interactive:false}).addTo(gStreets)}
   for(const s of S){const c=COL[s.z];
+    for(const A of s.areas||[]){
+      L.polygon(A,{color:c,weight:3,opacity:.95,fillColor:c,fillOpacity:.38}).bindPopup(popup(s)).addTo(gStreets);
+      if(s.abb&&!s.pending)L.polygon(A,{color:COL.S,weight:2,dashArray:'6 8',fill:false,interactive:false}).addTo(gStreets);
+    }
     for(const Ln of s.lines){
       if(Ln.length===1){L.circleMarker(Ln[0],{radius:9,color:c,weight:2,fillColor:c,fillOpacity:.35}).bindPopup(popup(s)).addTo(gStreets);continue}
       L.polyline(Ln,{color:c,weight:12,opacity:.18,interactive:false}).addTo(gStreets);
@@ -469,17 +475,20 @@ const destIcon=L.divIcon({className:'',html:'<div class="pin">📍</div>',iconSi
 const pkIcon=(t,c)=>L.divIcon({className:'',html:`<div class="pk" style="--c:${c}">${t}</div>`,iconSize:[26,26],iconAnchor:[13,13]});
 
 /* ---------------- geometria da OpenStreetMap ---------------- */
-const GEO_KEY='bn-geo-v3';
+const GEO_KEY='bn-geo-v4';
 function parseOsm(j){const g={};
   for(const el of j.elements||[]){
     const t=el.tags||{};if(!(t.highway||t.place||t.amenity==='parking'||t.area))continue;
+    if(t.highway==='pedestrian'&&t.area==='yes')continue;
     const s=S.find(s=>s.rx.test(t.name||''));if(!s||!el.geometry)continue;
     let pts=el.geometry.map(p=>[+(+p.lat).toFixed(6),+(+p.lon).toFixed(6)]);
+    const closed=pts.length>3&&pts[0][0]===pts[pts.length-1][0]&&pts[0][1]===pts[pts.length-1][1];
+    if(closed&&(t.amenity==='parking'||t.place==='square')){(g['@'+s.id]=g['@'+s.id]||[]).push(pts)}
     if(s.clip){pts=pts.filter(p=>hav(p,s.clip.c)<=s.clip.r);if(pts.length<2)continue}
     if(pts.length<2||hav(pts[0],CENTER)>4500)continue;
     (g[s.id]=g[s.id]||[]).push(pts);
   }return g}
-function applyGeo(g){let n=0;for(const s of S){if(g[s.id]&&g[s.id].length){s.lines=g[s.id];n++}}return n}
+function applyGeo(g){let n=0;for(const s of S){if(g[s.id]&&g[s.id].length){s.lines=g[s.id];n++}s.areas=g['@'+s.id]||[]}return n}
 async function loadGeo(){
   const c=store.get(GEO_KEY,null);
   if(c&&Date.now()-c.t<30*864e5){const n=applyGeo(c.g);setGeo(n);drawStreets();render();return}
