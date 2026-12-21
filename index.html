@@ -212,10 +212,17 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .lg{background:rgba(8,12,26,.82);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:9px 10px;font-size:12px;line-height:1.35}
 .lg b{display:flex;align-items:center;gap:7px;font:700 13px Orbitron}
 .lg i{width:18px;height:5px;border-radius:9px;background:var(--c);box-shadow:0 0 8px var(--c)}
+.lg i.hy{height:9px;background:linear-gradient(var(--S) 0 2px,var(--c) 2px 7px,var(--S) 7px);box-shadow:0 0 0 2px #05070f,0 0 8px var(--S)}
 .mapBtns{position:absolute;z-index:500;right:12px;top:12px;display:grid;gap:8px}
 .mapBtns button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(8,12,26,.85);font-size:20px}
 .mapBtns button.on{border-color:var(--warn);box-shadow:0 0 14px var(--warn)}
-.here{position:absolute;z-index:500;left:12px;top:12px;max-width:62%;background:rgba(8,12,26,.85);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px;backdrop-filter:blur(10px)}
+.mseg{position:absolute;z-index:550;left:12px;right:70px;top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;border-radius:99px;background:rgba(8,12,26,.88);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.mseg button{position:relative;z-index:1;border:0;background:none;padding:10px 4px;border-radius:99px;font-weight:700;font-size:13px;color:var(--mut);transition:color .25s}
+.mseg button.on{color:#05070f}
+.mseg .knob{position:absolute;top:4px;bottom:4px;left:4px;width:calc((100% - 8px)/3);border-radius:99px;transition:transform .35s cubic-bezier(.6,.1,.2,1.2),background .3s;background:linear-gradient(90deg,var(--B),#7cf0ff);box-shadow:0 0 18px rgba(34,214,255,.5)}
+.mseg[data-m=abb] .knob{transform:translateX(100%);background:linear-gradient(90deg,var(--S),#e5ff9a);box-shadow:0 0 18px rgba(184,255,60,.45)}
+.mseg[data-m=hyb] .knob{transform:translateX(200%);background:linear-gradient(90deg,var(--A),var(--S));box-shadow:0 0 18px rgba(255,46,136,.4)}
+.here{position:absolute;z-index:500;left:12px;top:68px;max-width:62%;background:rgba(8,12,26,.85);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px;backdrop-filter:blur(10px)}
 .here b{font-family:Orbitron}
 .me{font-size:30px;line-height:1;filter:drop-shadow(0 0 8px #fff);transform:translateY(-6px)}
 .meRing{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:2px solid var(--S);opacity:.7;animation:ring 1.8s infinite}
@@ -226,18 +233,15 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0e1428;color:var(--ink);border:1px solid var(--line)}
 .leaflet-control-attribution{background:rgba(5,7,15,.7)!important;color:var(--mut)!important;font-size:10px}
 .leaflet-control-attribution a{color:var(--mut)!important}
-.pickHint{position:absolute;z-index:600;left:50%;top:12px;transform:translateX(-50%);background:var(--warn);color:#1a0f00;font-weight:700;padding:8px 14px;border-radius:99px;font-size:14px;box-shadow:0 0 20px var(--warn);display:none}
+.pickHint{position:absolute;z-index:600;left:50%;top:64px;transform:translateX(-50%);background:var(--warn);color:#1a0f00;font-weight:700;padding:8px 14px;border-radius:99px;font-size:14px;box-shadow:0 0 20px var(--warn);display:none}
 </style>
 <section class="view" id="v-map">
  <div id="map"></div>
+ <div class="mseg" id="mseg" data-m="zone"><span class="knob"></span><button data-m="zone" class="on">⏱ Ticket</button><button data-m="abb">◎ Abbonam.</button><button data-m="hyb">◈ Ibrido</button></div>
  <div class="here" id="mapHere">—</div>
  <div class="pickHint" id="pickHint">Tocca la mappa</div>
  <div class="mapBtns"><button id="mLocate" title="Centra su di me" aria-label="Centra su di me">◎</button><button id="mManual" title="Imposta posizione a mano" aria-label="Imposta posizione a mano">✋</button><button id="mGps" title="Torna al GPS" aria-label="Torna al GPS">🛰</button><button id="mTheme" title="Mappa chiara o scura" aria-label="Mappa chiara o scura">🌗</button></div>
- <div class="legend">
-  <div class="lg" style="--c:var(--A)"><b><i></i>Zona A</b>1,50 €/h<br>6 € giornaliero</div>
-  <div class="lg" style="--c:var(--B)"><b><i></i>Zona B</b>0,80 €/h<br>3 € giornaliero</div>
-  <div class="lg" style="--c:var(--S)"><b><i style="background:repeating-linear-gradient(90deg,var(--S) 0 5px,transparent 5px 8px)"></i>Abbon.</b>25 € + 1,50<br>30 giorni</div>
- </div>
+ <div class="legend" id="legend"></div>
 </section>
 
 <!-- ============ INFO ============ -->
@@ -454,25 +458,57 @@ const gStreets=L.layerGroup().addTo(map),gRoute=L.layerGroup().addTo(map);
 let meMarker=null,hull=null;
 const COL={A:'#ff2e88',B:'#22d6ff',AB:'#b07bff',S:'#b8ff3c'};
 function popup(s){return `<b>${esc(s.n)}</b><br>Zona ${s.z==='AB'?'A/B (mista)':s.z} · ${s.z==='A'?'1,50':'0,80'} €/h${s.abb?`<br><span style="color:#b8ff3c">Abbonamento: stalli ${esc(s.abb)}</span>`:''}`}
+let mapMode=store.get('bn-mapmode','hyb');
+const LEG={
+ zone:[['A','Zona A','1,50 €/h<br>6 € giornaliero'],['B','Zona B','0,80 €/h<br>3 € giornaliero'],['AB','Mista','A o B:<br>vedi cartello']],
+ abb:[['S','Abbonamento','25 € + 1,50<br>30 giorni'],['M','Altre strisce','solo ticket'],['N','Stalli','solo quelli<br>col cartello']],
+ hyb:[['A','Zona A','1,50 €/h'],['B','Zona B','0,80 €/h'],['H','Abbon.','bordo verde<br>25 € / 30 gg']]};
+function drawLegend(){$('legend').innerHTML=LEG[mapMode].map(([k,t,d])=>{
+  const c=k==='S'?'var(--S)':k==='A'?'var(--A)':k==='B'?'var(--B)':k==='AB'?'#b07bff':k==='M'?'#5b6787':k==='H'?'var(--B)':'var(--S)';
+  const ic=k==='H'?'<i class="hy"></i>':k==='N'?'<i style="background:none;box-shadow:none;width:auto;height:auto;font-style:normal">#</i>':'<i></i>';
+  return `<div class="lg" style="--c:${c}"><b>${ic}${t}</b>${d}</div>`}).join('');
+  const m=$('mseg');m.dataset.m=mapMode;m.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.m===mapMode))}
 function drawStreets(){
-  gStreets.clearLayers();
+  gStreets.clearLayers();drawLegend();
+  const M=mapMode,isAbb=s=>s.abb&&!s.pending;
   // area Zona A
   const pts=[];S.filter(s=>s.z!=='B').forEach(s=>s.lines.forEach(L=>L.forEach(p=>pts.push(proj(p)))));
   const H=convexHull(pts);
   if(H.length>2){const c=H.reduce((a,p)=>[a[0]+p[0]/H.length,a[1]+p[1]/H.length],[0,0]);
     hull=H.map(p=>{const dx=p[0]-c[0],dy=p[1]-c[1],l=Math.hypot(dx,dy)||1;return[p[0]+dx/l*45,p[1]+dy/l*45]});
-    L.polygon(hull.map(unproj),{color:COL.A,weight:1,opacity:.5,dashArray:'4 6',fillColor:COL.A,fillOpacity:.07,interactive:false}).addTo(gStreets)}
-  for(const s of S){const c=COL[s.z];
+    if(M!=='abb')L.polygon(hull.map(unproj),{color:COL.A,weight:1,opacity:.5,dashArray:'4 6',fillColor:COL.A,fillOpacity:M==='zone'?.07:.04,interactive:false}).addTo(gStreets)}
+  const order=S.slice().sort((a,b)=>isAbb(a)-isAbb(b)); // abbonamento sopra
+  for(const s of order){
+    const z=COL[s.z],ab=isAbb(s);
+    if(M==='abb'&&!ab){ // altre strisce: grigio tenue
+      for(const Ln of s.lines){if(Ln.length>1)L.polyline(Ln,{color:'#5b6787',weight:3,opacity:.55,interactive:false}).addTo(gStreets)}
+      continue}
     for(const A of s.areas||[]){
-      L.polygon(A,{color:c,weight:3,opacity:.95,fillColor:c,fillOpacity:.38}).bindPopup(popup(s)).addTo(gStreets);
-      if(s.abb&&!s.pending)L.polygon(A,{color:COL.S,weight:2,dashArray:'6 8',fill:false,interactive:false}).addTo(gStreets);
+      if(M==='zone')L.polygon(A,{color:z,weight:3,fillColor:z,fillOpacity:.38}).bindPopup(popup(s)).addTo(gStreets);
+      else if(M==='abb')L.polygon(A,{color:COL.S,weight:4,fillColor:COL.S,fillOpacity:.35}).bindPopup(popup(s)).addTo(gStreets);
+      else{L.polygon(A,{color:'#05070f',weight:9,fill:false,interactive:false}).addTo(gStreets);
+        L.polygon(A,{color:ab?COL.S:z,weight:ab?5:3,fillColor:z,fillOpacity:.32}).bindPopup(popup(s)).addTo(gStreets)}
     }
     for(const Ln of s.lines){
-      if(Ln.length===1){L.circleMarker(Ln[0],{radius:9,color:c,weight:2,fillColor:c,fillOpacity:.35}).bindPopup(popup(s)).addTo(gStreets);continue}
-      L.polyline(Ln,{color:c,weight:12,opacity:.18,interactive:false}).addTo(gStreets);
-      L.polyline(Ln,{color:c,weight:6,opacity:.95}).bindPopup(popup(s)).addTo(gStreets);
-      if(s.abb&&!s.pending)L.polyline(Ln,{color:COL.S,weight:2,opacity:1,dashArray:'6 8',interactive:false}).addTo(gStreets);
-    }}
+      if(Ln.length===1){const c=M==='abb'?COL.S:(ab&&M==='hyb'?COL.S:z);
+        L.circleMarker(Ln[0],{radius:9,color:c,weight:3,fillColor:M==='abb'?COL.S:z,fillOpacity:.45}).bindPopup(popup(s)).addTo(gStreets);continue}
+      if(M==='zone'){
+        L.polyline(Ln,{color:z,weight:12,opacity:.18,interactive:false}).addTo(gStreets);
+        L.polyline(Ln,{color:z,weight:6,opacity:.95}).bindPopup(popup(s)).addTo(gStreets);
+      }else if(M==='abb'){
+        L.polyline(Ln,{color:COL.S,weight:16,opacity:.2,interactive:false}).addTo(gStreets);
+        L.polyline(Ln,{color:COL.S,weight:7,opacity:1}).bindPopup(popup(s)).addTo(gStreets);
+      }else if(ab){ // ibrido: binario verde con il colore di zona al centro
+        L.polyline(Ln,{color:'#05070f',weight:15,opacity:.9,interactive:false}).addTo(gStreets);
+        L.polyline(Ln,{color:COL.S,weight:11,opacity:1,interactive:false}).addTo(gStreets);
+        L.polyline(Ln,{color:'#05070f',weight:7,opacity:1,interactive:false}).addTo(gStreets);
+        L.polyline(Ln,{color:z,weight:5,opacity:1}).bindPopup(popup(s)).addTo(gStreets);
+      }else{
+        L.polyline(Ln,{color:z,weight:10,opacity:.12,interactive:false}).addTo(gStreets);
+        L.polyline(Ln,{color:z,weight:5,opacity:.9}).bindPopup(popup(s)).addTo(gStreets);
+      }
+    }
+  }
 }
 function convexHull(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(P.length<3)return P;const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(const p of P.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}return lo.slice(0,-1).concat(up.slice(0,-1))}
 function inHull(p){if(!hull)return false;const P=proj(p);let ins=false;for(let i=0,j=hull.length-1;i<hull.length;j=i++){const a=hull[i],b=hull[j];if(((a[1]>P[1])!==(b[1]>P[1]))&&(P[0]<(b[0]-a[0])*(P[1]-a[1])/(b[1]-a[1])+a[0]))ins=!ins}return ins}
@@ -665,6 +701,7 @@ $('routeOnMap').onclick=()=>{show('map');if(dest){const b=L.latLngBounds([dest.p
 $('sForm').onsubmit=e=>{e.preventDefault();const q=$('sIn').value.trim();if(q)search(q)};
 $('oForm').onsubmit=e=>{e.preventDefault();const q=$('oIn').value.trim();if(q)search(q,$('oRes'),setOrigin)};
 $('oHere').onclick=()=>setOriginMode(true);$('oOther').onclick=()=>setOriginMode(false);$('oPick').onclick=()=>startPick('origin');
+document.querySelectorAll('#mseg button').forEach(b=>b.onclick=()=>{mapMode=b.dataset.m;store.set('bn-mapmode',mapMode);drawStreets()});
 $('mTheme').onclick=()=>{mapDark=!mapDark;store.set('bn-mapdark',mapDark);applyTheme()};
 
 /* info statiche */
