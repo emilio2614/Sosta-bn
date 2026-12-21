@@ -42,7 +42,7 @@ def overpass():
 def osm_api():
     lat0, lat1, lon0, lon1 = 41.110, 41.150, 14.745, 14.815
     step = 0.01
-    nodes, ways = {}, {}
+    nodes, ways, allways = {}, {}, {}
     lat = lat0
     while lat < lat1:
         lon = lon0
@@ -63,6 +63,8 @@ def osm_api():
                 nodes[n.get("id")] = (round(float(n.get("lat")), 6), round(float(n.get("lon")), 6))
             for w in root.iter("way"):
                 tags = {t.get("k"): t.get("v") for t in w.iter("tag")}
+                if tags.get("highway") or tags.get("amenity") == "parking":
+                    allways[w.get("id")] = ({k: tags[k] for k in KEEP if k in tags}, [nd.get("ref") for nd in w.iter("nd")])
                 if NAME_RE.search(tags.get("name", "")):
                     ways[w.get("id")] = ({k: tags[k] for k in KEEP if k in tags}, [nd.get("ref") for nd in w.iter("nd")])
             time.sleep(1)
@@ -73,10 +75,17 @@ def osm_api():
         geom = [{"lat": nodes[r][0], "lon": nodes[r][1]} for r in refs if r in nodes]
         if len(geom) >= 2:
             out.append({"tags": tags, "geometry": geom})
+    roads = []
+    for wid, (tags, refs) in allways.items():
+        geom = [[nodes[r][0], nodes[r][1]] for r in refs if r in nodes]
+        if len(geom) >= 2:
+            roads.append({"id": int(wid), "tags": tags, "g": geom})
+    with open("tools/osm-roads.json", "w", encoding="utf-8") as f:
+        json.dump(roads, f, ensure_ascii=False, separators=(",", ":"))
+    print(f"roads: {len(roads)}")
     if len(out) < 20:
         sys.exit(f"OSM API: only {len(out)} ways")
     save(out, "api.openstreetmap.org")
 
 
-overpass()
 osm_api()
