@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Sosta BN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{--bg:#05070f;--panel:rgba(18,24,48,.62);--line:rgba(120,160,255,.16);--ink:#e9f0ff;--mut:#8b97ba;--A:#ff2e88;--B:#22d6ff;--S:#b8ff3c;--warn:#ffb648;--r:20px;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(60% 40% at 15% 0%,rgba(255,46,136,.18),transparent 70%),radial-gradient(60% 45% at 100% 30%,rgba(34,214,255,.16),transparent 70%),repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 34px),repeating-linear-gradient(90deg,rgba(255,255,255,.025) 0 1px,transparent 1px 34px)}
+h1,h2,h3,.num,.orb b{font-family:Orbitron,Inter,sans-serif;letter-spacing:.02em}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--B);outline-offset:2px}
+a{color:var(--B)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:fixed;top:0;left:0;right:0;z-index:20;padding:calc(10px + var(--safe-t)) 16px 10px;display:flex;align-items:center;gap:12px;background:linear-gradient(var(--bg) 60%,transparent)}
+.logo{font:900 20px Orbitron,sans-serif;letter-spacing:.06em}
+.logo span{color:var(--B);text-shadow:0 0 12px var(--B)}
+.logo i{font-style:normal;color:var(--A);text-shadow:0 0 12px var(--A)}
+.pill{margin-left:auto;display:flex;align-items:center;gap:7px;font-size:12px;padding:6px 11px;border-radius:99px;background:var(--panel);border:1px solid var(--line);backdrop-filter:blur(10px)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.dot.on{background:var(--S);box-shadow:0 0 10px var(--S);animation:pulse 1.6s infinite}
+.dot.man{background:var(--warn);box-shadow:0 0 10px var(--warn)}
+@keyframes pulse{50%{opacity:.35}}
+.clock{font:600 13px Orbitron,sans-serif;color:var(--mut)}
+main{position:absolute;inset:0;padding-top:calc(58px + var(--safe-t));padding-bottom:calc(76px + var(--safe-b))}
+.view{position:absolute;inset:calc(58px + var(--safe-t)) 0 calc(76px + var(--safe-b));overflow-y:auto;padding:6px 16px 28px;display:none}
+.view.on{display:block;animation:in .35s ease}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.wrap{max-width:560px;margin:0 auto;display:grid;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;backdrop-filter:blur(14px);position:relative;overflow:hidden}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--mut);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.mut{color:var(--mut);font-size:14px}
+.small{font-size:13px;color:var(--mut)}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:5px;border-radius:99px;background:var(--panel);border:1px solid var(--line);position:relative}
+.seg button{position:relative;z-index:1;border:0;background:none;padding:12px 8px;border-radius:99px;font-weight:700;font-size:14px;color:var(--mut);transition:color .25s}
+.seg button.on{color:#05070f}
+.seg .knob{position:absolute;top:5px;bottom:5px;left:5px;width:calc(50% - 5px);border-radius:99px;background:linear-gradient(90deg,var(--B),#7cf0ff);box-shadow:0 0 22px rgba(34,214,255,.55);transition:transform .35s cubic-bezier(.6,.1,.2,1.2),background .35s}
+.seg.abb .knob{transform:translateX(100%);background:linear-gradient(90deg,var(--S),#e5ff9a);box-shadow:0 0 22px rgba(184,255,60,.5)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 16px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:600;font-size:15px;text-decoration:none;color:var(--ink)}
+.btn.pri{background:linear-gradient(90deg,var(--B),#7cf0ff);color:#04121a;border:0;box-shadow:0 0 20px rgba(34,214,255,.4)}
+.btn.lime{background:linear-gradient(90deg,var(--S),#e5ff9a);color:#132000;border:0;box-shadow:0 0 20px rgba(184,255,60,.35)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>.btn{flex:1 1 140px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 9px;border-radius:99px;border:1px solid currentColor}
+.tA{color:var(--A)}.tB{color:var(--B)}.tS{color:var(--S)}.tW{color:var(--warn)}
+.note{font-size:13px;padding:10px 12px;border-radius:12px;background:rgba(255,182,72,.1);border:1px solid rgba(255,182,72,.35);color:#ffd9a0}
+.note.ok{background:rgba(184,255,60,.08);border-color:rgba(184,255,60,.35);color:#dcff9e}
+</style>
+
+<header>
+  <div class="logo">SOSTA<span>·</span><i>BN</i></div>
+  <div class="pill" id="gpsPill"><span class="dot" id="gpsDot"></span><span id="gpsTxt">GPS…</span></div>
+  <div class="clock" id="clock">--:--</div>
+</header>
+
+<main>
+
+<!-- ============ LIVE ============ -->
+<style>
+.orbWrap{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+.orb{width:108px;height:108px;border-radius:50%;display:grid;place-items:center;position:relative;--c:var(--mut)}
+.orb::before{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--c);box-shadow:0 0 28px var(--c),inset 0 0 28px color-mix(in srgb,var(--c) 40%,transparent)}
+.orb::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px dashed color-mix(in srgb,var(--c) 60%,transparent);animation:spin 14s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.orb b{font-size:46px;font-weight:900;color:var(--c);text-shadow:0 0 18px var(--c);line-height:1}
+.orb small{position:absolute;bottom:16px;font-size:10px;letter-spacing:.15em;color:var(--mut);font-family:Orbitron}
+.street{font-size:20px;font-weight:700;line-height:1.2;margin:2px 0 6px}
+.big{font:900 46px/1 Orbitron,sans-serif;text-shadow:0 0 22px rgba(34,214,255,.5)}
+.big small{font-size:20px;color:var(--mut)}
+.until{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 4px}
+.until b{font:700 22px Orbitron}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--B) var(--p,20%),rgba(255,255,255,.1) var(--p,20%));box-shadow:0 0 14px rgba(34,214,255,.35)}
+input[type=range]::-moz-range-track{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--B) var(--p,20%),rgba(255,255,255,.1) var(--p,20%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;background:#fff;border:4px solid var(--B);box-shadow:0 0 18px var(--B)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:4px solid var(--B);box-shadow:0 0 18px var(--B)}
+.ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:-6px}
+.lines{display:grid;gap:6px;margin-top:12px;font-size:14px}
+.lines div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:6px}
+.lines span:last-child{font-weight:600;text-align:right}
+.scan{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,transparent,rgba(34,214,255,.06),transparent);height:40%;animation:scan 4s linear infinite}
+@keyframes scan{from{transform:translateY(-100%)}to{transform:translateY(260%)}}
+.yes{font:900 26px Orbitron;color:var(--S);text-shadow:0 0 18px var(--S)}
+.no{font:900 26px Orbitron;color:var(--A);text-shadow:0 0 18px var(--A)}
+</style>
+<section class="view on" id="v-live">
+ <div class="wrap">
+  <div class="seg" id="seg"><span class="knob"></span><button id="mTicket" class="on">⏱ Ticket orario</button><button id="mAbb">◎ Abbonamento</button></div>
+
+  <div class="card">
+   <div class="scan"></div>
+   <div class="orbWrap">
+    <div class="orb" id="orb"><b id="orbZ">–</b><small>ZONA</small></div>
+    <div>
+     <div class="small" id="whereLbl">Posizione</div>
+     <div class="street" id="whereStreet">In attesa del GPS…</div>
+     <div class="row" id="whereTags" style="gap:6px"></div>
+    </div>
+   </div>
+   <div id="whereNote" class="mut" style="margin-top:12px"></div>
+  </div>
+
+  <div class="card" id="pTicket">
+   <h3>Quanto paghi</h3>
+   <div class="big" id="liveCost">€ –</div>
+   <div class="mut" id="liveRate"></div>
+   <div class="until"><span class="mut">Resto fino alle</span><b id="liveUntil">--:--</b></div>
+   <input type="range" id="liveSlider" min="15" max="720" step="15" value="60" aria-label="Durata della sosta">
+   <div class="ticks"><span>15 min</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span></div>
+   <div class="lines" id="liveLines"></div>
+   <div id="liveNotes" style="display:grid;gap:8px;margin-top:12px"></div>
+  </div>
+
+  <div class="card" id="pAbb" hidden>
+   <h3>Abbonamento mensile</h3>
+   <div id="abbStatus"></div>
+   <div class="row" id="abbBtns" style="margin-top:14px"></div>
+   <p class="small" style="margin:14px 0 0">Valido solo negli stalli segnalati da cartello (Zona B). 25 € + 1,50 € di commissione, 30 giorni, si attiva solo con SpotPay.</p>
+  </div>
+
+  <div class="row"><button class="btn" id="goMap">🗺 Vedi sulla mappa</button><button class="btn" id="setManual">✋ Imposta posizione a mano</button></div>
+ </div>
+</section>
+
+<!-- ============ ROUTE ============ -->
+<style>
+.search{display:flex;gap:8px}
+.search input{flex:1;min-height:50px;border-radius:14px;border:1px solid var(--line);background:rgba(0,0,0,.35);padding:0 14px;font-size:16px}
+.search input:focus{outline:none;border-color:var(--B);box-shadow:0 0 0 3px rgba(34,214,255,.2)}
+.results{display:grid;gap:6px;margin-top:10px}
+.results button{text-align:left;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:12px;padding:10px 12px;font-size:14px}
+.results button b{display:block;font-size:15px}
+.opt{border-left:3px solid var(--c,var(--B))}
+.opt .head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.opt .ttl{font-weight:700;font-size:18px;line-height:1.25}
+.opt .price{font:900 26px Orbitron;color:var(--c);text-shadow:0 0 14px var(--c);white-space:nowrap}
+.kv{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 12px;font-size:14px;color:var(--mut)}
+.kv b{color:var(--ink)}
+.timeRow{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.timeRow input[type=time]{min-height:46px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);padding:0 12px;font-size:16px;color-scheme:dark}
+</style>
+<section class="view" id="v-route">
+ <div class="wrap">
+  <div class="card">
+   <h3>Calcola percorso</h3>
+   <form class="search" id="sForm"><input id="sIn" placeholder="Dove devi andare? (es. Arco di Traiano)" autocomplete="off" enterkeyhint="search"><button class="btn pri" aria-label="Cerca">→</button></form>
+   <div class="results" id="sRes"></div>
+   <div class="row" style="margin-top:10px"><button class="btn" id="pickMap">📍 Scegli la destinazione sulla mappa</button></div>
+  </div>
+
+  <div id="routeOut" hidden style="display:grid;gap:14px">
+   <div class="card">
+    <h3>Destinazione</h3>
+    <div class="street" id="dName"></div>
+    <div class="timeRow" style="margin-top:8px"><label class="mut" for="arrT">Arrivo alle</label><input type="time" id="arrT"></div>
+    <div class="until"><span class="mut">Resto fino alle</span><b id="rUntil">--:--</b></div>
+    <input type="range" id="rSlider" min="15" max="720" step="15" value="120" aria-label="Durata della sosta">
+    <div class="ticks"><span>15 min</span><span>3h</span><span>6h</span><span>9h</span><span>12h</span></div>
+   </div>
+   <div class="card opt" id="oAbb" style="--c:var(--S)"></div>
+   <div class="card opt" id="oTicket" style="--c:var(--B)"></div>
+   <div class="card opt" id="oCheap" style="--c:var(--S)" hidden></div>
+   <button class="btn" id="routeOnMap">🗺 Mostra tutto sulla mappa</button>
+  </div>
+ </div>
+</section>
+
+<!-- ============ MAP ============ -->
+<style>
+#v-map{padding:0}
+#map{position:absolute;inset:0;background:#070a14}
+.legend{position:absolute;z-index:500;left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.lg{background:rgba(8,12,26,.82);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:9px 10px;font-size:12px;line-height:1.35}
+.lg b{display:flex;align-items:center;gap:7px;font:700 13px Orbitron}
+.lg i{width:18px;height:5px;border-radius:9px;background:var(--c);box-shadow:0 0 8px var(--c)}
+.mapBtns{position:absolute;z-index:500;right:12px;top:12px;display:grid;gap:8px}
+.mapBtns button{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:rgba(8,12,26,.85);font-size:20px}
+.mapBtns button.on{border-color:var(--warn);box-shadow:0 0 14px var(--warn)}
+.here{position:absolute;z-index:500;left:12px;top:12px;max-width:62%;background:rgba(8,12,26,.85);border:1px solid var(--line);border-radius:14px;padding:8px 12px;font-size:13px;backdrop-filter:blur(10px)}
+.here b{font-family:Orbitron}
+.me{font-size:30px;line-height:1;filter:drop-shadow(0 0 8px #fff);transform:translateY(-6px)}
+.meRing{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:2px solid var(--S);opacity:.7;animation:ring 1.8s infinite}
+@keyframes ring{from{transform:scale(.4);opacity:.9}to{transform:scale(1.4);opacity:0}}
+.pin{font-size:28px;filter:drop-shadow(0 0 8px var(--A))}
+.pk{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font:900 13px Orbitron;color:#05070f;background:var(--c);box-shadow:0 0 14px var(--c)}
+.leaflet-container{font:13px Inter,sans-serif}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0e1428;color:var(--ink);border:1px solid var(--line)}
+.leaflet-control-attribution{background:rgba(5,7,15,.7)!important;color:var(--mut)!important;font-size:10px}
+.leaflet-control-attribution a{color:var(--mut)!important}
+.pickHint{position:absolute;z-index:600;left:50%;top:12px;transform:translateX(-50%);background:var(--warn);color:#1a0f00;font-weight:700;padding:8px 14px;border-radius:99px;font-size:14px;box-shadow:0 0 20px var(--warn);display:none}
+</style>
+<section class="view" id="v-map">
+ <div id="map"></div>
+ <div class="here" id="mapHere">—</div>
+ <div class="pickHint" id="pickHint">Tocca la mappa</div>
+ <div class="mapBtns"><button id="mLocate" title="Centra su di me" aria-label="Centra su di me">◎</button><button id="mManual" title="Imposta posizione a mano" aria-label="Imposta posizione a mano">✋</button><button id="mGps" title="Torna al GPS" aria-label="Torna al GPS">🛰</button></div>
+ <div class="legend">
+  <div class="lg" style="--c:var(--A)"><b><i></i>Zona A</b>1,50 €/h<br>6 € giornaliero</div>
+  <div class="lg" style="--c:var(--B)"><b><i></i>Zona B</b>0,80 €/h<br>3 € giornaliero</div>
+  <div class="lg" style="--c:var(--S)"><b><i style="background:repeating-linear-gradient(90deg,var(--S) 0 5px,transparent 5px 8px)"></i>Abbon.</b>25 € + 1,50<br>30 giorni</div>
+ </div>
+</section>
+
+<!-- ============ INFO ============ -->
+<style>
+.zgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.zc{border-radius:16px;padding:14px;border:1px solid color-mix(in srgb,var(--c) 50%,transparent);background:color-mix(in srgb,var(--c) 9%,transparent)}
+.zc b{font:900 30px Orbitron;color:var(--c);text-shadow:0 0 14px var(--c)}
+.zc .p{font:700 20px Orbitron;margin:6px 0 2px}
+ul.clean{list-style:none;padding:0;margin:0;display:grid;gap:0}
+ul.clean li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+ul.clean li span:last-child{color:var(--mut);text-align:right;white-space:nowrap}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font-size:13px;padding:5px 10px;border-radius:99px;background:rgba(255,46,136,.1);border:1px solid rgba(255,46,136,.35)}
+.hours{display:flex;align-items:center;gap:14px}
+.hours .num{flex:none;white-space:nowrap;font-size:34px;font-weight:900;color:var(--B);text-shadow:0 0 16px var(--B)}
+</style>
+<section class="view" id="v-info">
+ <div class="wrap">
+  <div class="card">
+   <h3>Quando si paga</h3>
+   <div class="hours"><div class="num">9→20</div><div class="mut">Tutti i giorni, festivi compresi (salvo la sospensione qui sotto).<br>Fuori orario la sosta è libera.</div></div>
+   <div class="note ok" style="margin-top:12px">Dal 21 dicembre 2026 al 30 giugno 2027 <b>domeniche e festivi sono gratis</b> su tutte le strisce blu (misura sperimentale).</div>
+   <div class="note" style="margin-top:8px">Piazza Orsini: gratis fino al 7 gennaio 2027 con <b>disco orario, max 60 minuti</b>.</div>
+  </div>
+
+  <div class="card">
+   <h3>Le due fasce</h3>
+   <div class="zgrid">
+    <div class="zc" style="--c:var(--A)"><b>A</b><div class="p">1,50 €/h</div><div class="small">Giornaliero 6 €<br>Minimo 0,50 €<br>Anello a ridosso del centro storico · ~210 stalli</div></div>
+    <div class="zc" style="--c:var(--B)"><b>B</b><div class="p">0,80 €/h</div><div class="small">Giornaliero 3 €<br>Minimo 0,30 €<br>Tutto il resto della città · ~1.660 stalli</div></div>
+   </div>
+  </div>
+
+  <div class="card">
+   <h3>Strade in Zona A</h3>
+   <div class="chips" id="chipsA"></div>
+   <p class="small" style="margin:10px 0 0">Via del Sole è mista: una parte in A, una parte in B. Nelle strade non elencate con strisce blu vale la Zona B.</p>
+  </div>
+
+  <div class="card">
+   <h3>Abbonamento mensile · solo Zona B</h3>
+   <div class="row" style="align-items:baseline;gap:12px"><span class="num" style="font:900 30px Orbitron;color:var(--S);text-shadow:0 0 14px var(--S)">26,50 €</span><span class="mut">25 € + 1,50 € commissione · 30 giorni</span></div>
+   <p class="mut" style="margin:8px 0 10px">Si attiva <b>solo dall'app SpotPay</b>. Vale solo negli stalli indicati dal cartello, con questi numeri:</p>
+   <ul class="clean" id="abbList"></ul>
+  </div>
+
+  <div class="card">
+   <h3>Come pagare</h3>
+   <ul class="clean">
+    <li><span>Parcometro</span><span>monete · carta · contactless</span></li>
+    <li><span>SpotPay</span><span>QR sullo stallo o spotpay.eu</span></li>
+    <li><span>Smartphone</span><span>Apple Pay · Google Pay</span></li>
+   </ul>
+  </div>
+
+  <div class="card">
+   <h3>Parcheggi coperti</h3>
+   <ul class="clean">
+    <li><span>Megaparcheggio · Via del Pomerio</span><span>1 €/h · h24</span></li>
+    <li><span>Porta Rufina</span><span>1 €/h · h24</span></li>
+   </ul>
+   <p class="small" style="margin:10px 0 0">Aperti 7 giorni su 7, con abbonamenti mensili per residenti e lavoratori.</p>
+  </div>
+
+  <div class="card">
+   <h3>Gestore</h3>
+   <p style="margin:0">Benevento Mobilità srl · <b>BeMobi</b></p>
+   <p class="mut" style="margin:6px 0 12px">supporto@bemobi.it</p>
+   <div class="row"><a class="btn" href="https://www.bemobi.it/strisce-blu" target="_blank" rel="noopener">bemobi.it ↗</a><a class="btn" href="https://spotpay.eu" target="_blank" rel="noopener">SpotPay ↗</a></div>
+  </div>
+
+  <p class="small" style="text-align:center;margin:4px 0 0">Dati aggiornati al 21/12/2026. Fa sempre fede la segnaletica sul posto. App non ufficiale.<br><span id="geoState"></span></p>
+ </div>
+</section>
+</main>
+
+<style>
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;padding:8px 12px calc(8px + var(--safe-b));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:rgba(5,7,15,.88);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+nav button{border:0;background:none;display:grid;justify-items:center;gap:2px;padding:6px 0;border-radius:14px;color:var(--mut);font-size:11px;font-weight:600}
+nav button span{font-size:20px;line-height:1.1}
+nav button.on{color:var(--ink);background:rgba(34,214,255,.1);box-shadow:inset 0 0 0 1px rgba(34,214,255,.35)}
+</style>
+<nav>
+ <button class="on" data-v="live"><span>⚡</span>Live</button>
+ <button data-v="route"><span>➶</span>Percorso</button>
+ <button data-v="map"><span>◈</span>Mappa</button>
+ <button data-v="info"><span>ℹ</span>Info</button>
+</nav>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+/* ---------------- DATI (fonte: bemobi.it/strisce-blu + stampa locale, dic 2026) ---------------- */
+const RATES={A:{h:1.5,day:6,min:.5},B:{h:.8,day:3,min:.3}};
+const FREE_FROM=new Date(2026,11,21),FREE_TO=new Date(2027,5,30,23,59);
+const ORSINI_TO=new Date(2027,0,7,23,59);
+// pt = posizione approssimativa di riserva; la geometria reale arriva da OpenStreetMap
+const S=[
+ // Zona A
+ {id:'nuovacalore',n:'Via Nuova Calore',z:'A',re:'nuova calore',pt:[41.1338,14.7772]},
+ {id:'corsove',n:'Corso Vittorio Emanuele',z:'A',re:'corso vittorio emanuele',pt:[41.1330,14.7830]},
+ {id:'goduti',n:'Via Ennio Goduti',z:'A',re:'goduti',pt:[41.1312,14.7745]},
+ {id:'garibaldi',n:'Corso Garibaldi (zona Duomo)',z:'A',re:'^corso garibaldi',pt:[41.1306,14.7775],clip:{c:[41.1306,14.7766],r:230}},
+ {id:'dogana',n:'Piazza Dogana',z:'A',re:'dogana',pt:[41.1297,14.7752]},
+ {id:'orsini',n:'Piazza Orsini',z:'A',re:'orsini',pt:[41.1302,14.7762]},
+ {id:'rummo',n:'Via Rummo',z:'A',re:'^via.*rummo',pt:[41.1292,14.7742]},
+ {id:'episcopio',n:'Via Episcopio',z:'A',re:'episcopio',pt:[41.1311,14.7762]},
+ {id:'ivnov',n:'Piazza IV Novembre',z:'A',re:'iv novembre|4 novembre|quattro novembre',pt:[41.1318,14.7852]},
+ {id:'perasso',n:'Via Perasso',z:'A',re:'perasso',pt:[41.1322,14.7862]},
+ {id:'rettori',n:'Viale dei Rettori',z:'A',re:'viale dei rettori',pt:[41.1326,14.7850]},
+ // Mista
+ {id:'sole',n:'Via del Sole',z:'AB',re:'via del sole',pt:[41.1288,14.7790],abb:'886–909'},
+ // Zona B con abbonamento
+ {id:'sgdd',n:'Via San Giovanni di Dio',z:'B',re:'giovanni di dio',pt:[41.1345,14.7870],abb:'134–166'},
+ {id:'xxv',n:'Via XXV Luglio',z:'B',re:'xxv luglio|25 luglio',pt:[41.1305,14.7885],abb:'372–383'},
+ {id:'mrusso',n:'Via Mariano Russo',z:'B',re:'mariano russo',pt:[41.1315,14.7900],abb:'403–409'},
+ {id:'diacono',n:'Via Paolo Diacono',z:'B',re:'diacono',pt:[41.1322,14.7808],abb:'38–60'},
+ {id:'manfredi',n:'Lungocalore Manfredi di Svevia',z:'B',re:'manfredi di svevia',pt:[41.1350,14.7795],abb:'dal 266'},
+ {id:'grimoaldo',n:'Via Grimoaldo Re',z:'B',re:'grimoaldo',pt:[41.1340,14.7760],abb:'231–245'},
+ {id:'pacca',n:'Piazza Cardinal Pacca',z:'B',re:'pacca',pt:[41.1322,14.7818],abb:'597–616'},
+ {id:'risorg',n:'Piazza Risorgimento (V.le Mellusi)',z:'B',re:'risorgimento',pt:[41.1252,14.7915],abb:'1253–1305'},
+ {id:'catullo',n:'Piazzale Catullo',z:'B',re:'catullo',pt:[41.1283,14.7722],abb:'750–765'},
+ {id:'pertini',n:'Via Pertini',z:'B',re:'pertini',pt:[41.1238,14.7935],abb:'1125–1150'},
+ {id:'calandra',n:'Via Calandra',z:'B',re:'calandra',pt:[41.1248,14.7948],abb:'1055–1062'},
+ {id:'ungheria',n:"Via Martiri d'Ungheria",z:'B',re:'ungheria',pt:[41.1262,14.7870],abb:'1604–1612'},
+ {id:'salle',n:'Via De La Salle',z:'B',re:'la salle|de la salle|della salle',pt:[41.1258,14.7880],abb:'1620–1633'},
+ {id:'srosa',n:'Via Salvator Rosa',z:'B',re:'salvator rosa',pt:[41.1275,14.7845],abb:'dopo i lavori',pending:true},
+ {id:'pacevecchia',n:'Via Pacevecchia',z:'B',re:'pacevecchia',pt:[41.1405,14.7712],abb:'1774–1795'},
+ // Altre strade blu note in Zona B
+ {id:'mellusi',n:'Viale Mellusi',z:'B',re:'mellusi',pt:[41.1270,14.7895]},
+ {id:'atlantici',n:'Viale degli Atlantici',z:'B',re:'atlantici',pt:[41.1285,14.7875]},
+ {id:'giustiniani',n:'Via Giustiniani',z:'B',re:'giustiniani',pt:[41.1245,14.7925]},
+ {id:'flora',n:'Via Francesco Flora',z:'B',re:'francesco flora|via flora',pt:[41.1235,14.7950]},
+ {id:'decaro',n:'Via Raffaele De Caro',z:'B',re:'de caro',pt:[41.1255,14.7940]},
+ {id:'sala',n:'Via Nicola Sala',z:'B',re:'nicola sala',pt:[41.1230,14.7925]},
+ {id:'dante',n:'Corso Dante',z:'B',re:'corso dante',pt:[41.1325,14.7825]},
+ {id:'posillipo',n:'Via Posillipo',z:'B',re:'posillipo',pt:[41.1335,14.7800]},
+ {id:'bissolati',n:'Piazza Bissolati',z:'B',re:'bissolati',pt:[41.1300,14.7900]},
+ {id:'mariani',n:'Via Mariani',z:'B',re:'mariani',pt:[41.1350,14.7840]},
+ {id:'mattei',n:'Via Mattei',z:'B',re:'mattei',pt:[41.1360,14.7900]},
+ {id:'puglie',n:'Via delle Puglie',z:'B',re:'delle puglie',pt:[41.1290,14.7930]}
+];
+S.forEach(s=>{s.lines=[[s.pt]];s.rx=new RegExp(s.re,'i')});
+const CENTER=[41.1305,14.7820];
+
+/* ---------------- utilità ---------------- */
+const $=i=>document.getElementById(i);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=v=>'€ '+v.toFixed(2).replace('.',',');
+const hhmm=d=>d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
+const dur=m=>{const h=Math.floor(m/60),r=m%60;return (h?h+'h ':'')+(r?r+'m':'')||'0m'};
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+function proj(p){return[(p[1]-CENTER[1])*Math.cos(CENTER[0]*Math.PI/180)*111320,(p[0]-CENTER[0])*110540]}
+function unproj(x){return[x[1]/110540+CENTER[0],x[0]/(Math.cos(CENTER[0]*Math.PI/180)*111320)+CENTER[1]]}
+function hav(a,b){const R=6371000,r=Math.PI/180,dl=(b[0]-a[0])*r,dn=(b[1]-a[1])*r,x=Math.sin(dl/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function distTo(p,s){
+  const P=proj(p);let best={d:1e9,at:s.pt};
+  for(const L of s.lines){
+    if(L.length===1){const d=hav(p,L[0]);if(d<best.d)best={d,at:L[0]};continue}
+    for(let i=0;i<L.length-1;i++){
+      const A=proj(L[i]),B=proj(L[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],l2=dx*dx+dy*dy;
+      let t=l2?((P[0]-A[0])*dx+(P[1]-A[1])*dy)/l2:0;t=Math.max(0,Math.min(1,t));
+      const Q=[A[0]+t*dx,A[1]+t*dy],d=Math.hypot(P[0]-Q[0],P[1]-Q[1]);
+      if(d<best.d)best={d,at:unproj(Q)};
+    }
+  }
+  return best;
+}
+function nearest(p,filter){let b=null;for(const s of S){if(filter&&!filter(s))continue;const r=distTo(p,s);if(!b||r.d<b.d)b={s,d:r.d,at:r.at}}return b}
+const walk=d=>{const m=d*1.25;return{m,min:Math.max(1,Math.round(m/80))}};
+const fmtD=d=>d<1000?Math.round(d/10)*10+' m':(d/1000).toFixed(1).replace('.',',')+' km';
+const gmaps=(to,mode='driving',from)=>`https://www.google.com/maps/dir/?api=1${from?`&origin=${from[0]},${from[1]}`:''}&destination=${to[0]},${to[1]}&travelmode=${mode}`;
+
+/* ---------------- calendario e tariffe ---------------- */
+function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
+const FEST=['1-1','1-6','4-25','5-1','6-2','8-15','8-24','11-1','12-8','12-25','12-26'];
+function isHoliday(d){if(FEST.includes((d.getMonth()+1)+'-'+d.getDate()))return true;const e=easter(d.getFullYear());e.setDate(e.getDate()+1);return e.toDateString()===d.toDateString()}
+function freeReason(day,sid){
+  if(sid==='orsini'&&day<=ORSINI_TO)return'Piazza Orsini gratis fino al 7/1/2027 con disco orario (max 60 min)';
+  if(day>=new Date(FREE_FROM.getFullYear(),FREE_FROM.getMonth(),FREE_FROM.getDate())&&day<=FREE_TO&&(day.getDay()===0||isHoliday(day)))return'Domeniche e festivi gratis fino al 30/6/2027';
+  return null;
+}
+function cost(zone,start,end,sid){
+  const r=RATES[zone];let tot=0,paid=0,daily=false;const notes=new Set();
+  const d=new Date(start);d.setHours(0,0,0,0);
+  while(d<end){
+    const a0=new Date(d),b0=new Date(d);a0.setHours(9,0,0,0);b0.setHours(20,0,0,0);
+    const a=Math.max(start,a0),b=Math.min(end,b0);
+    if(b>a){const m=(b-a)/6e4,fr=freeReason(d,sid);
+      if(fr)notes.add(fr);else{let c=r.h*m/60;if(c>r.day){c=r.day;daily=true}tot+=c;paid+=m}}
+    d.setDate(d.getDate()+1);
+  }
+  let min=false;if(tot>0&&tot<r.min){tot=r.min;min=true}
+  return{tot:Math.round(tot*100)/100,paid:Math.round(paid),daily,min,notes:[...notes]};
+}
+
+/* ---------------- stato ---------------- */
+let pos=null,src='none',watchId=null,mode=store.get('bn-mode','ticket'),dest=store.get('bn-dest',null),picking=null;
+
+/* ---------------- mappa ---------------- */
+const map=L.map('map',{zoomControl:false,attributionControl:true}).setView(CENTER,15);
+L.tileLayer('https://{s}.basemap.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{maxZoom:20,subdomains:'abcd',attribution:'© OpenStreetMap · © CARTO'}).addTo(map);
+const gStreets=L.layerGroup().addTo(map),gRoute=L.layerGroup().addTo(map);
+let meMarker=null,hull=null;
+const COL={A:'#ff2e88',B:'#22d6ff',AB:'#b07bff',S:'#b8ff3c'};
+function popup(s){return `<b>${esc(s.n)}</b><br>Zona ${s.z==='AB'?'A/B (mista)':s.z} · ${s.z==='A'?'1,50':'0,80'} €/h${s.abb?`<br><span style="color:#b8ff3c">Abbonamento: stalli ${esc(s.abb)}</span>`:''}`}
+function drawStreets(){
+  gStreets.clearLayers();
+  // area Zona A
+  const pts=[];S.filter(s=>s.z!=='B').forEach(s=>s.lines.forEach(L=>L.forEach(p=>pts.push(proj(p)))));
+  const H=convexHull(pts);
+  if(H.length>2){const c=H.reduce((a,p)=>[a[0]+p[0]/H.length,a[1]+p[1]/H.length],[0,0]);
+    hull=H.map(p=>{const dx=p[0]-c[0],dy=p[1]-c[1],l=Math.hypot(dx,dy)||1;return[p[0]+dx/l*45,p[1]+dy/l*45]});
+    L.polygon(hull.map(unproj),{color:COL.A,weight:1,opacity:.5,dashArray:'4 6',fillColor:COL.A,fillOpacity:.07,interactive:false}).addTo(gStreets)}
+  for(const s of S){const c=COL[s.z];
+    for(const Ln of s.lines){
+      if(Ln.length===1){L.circleMarker(Ln[0],{radius:9,color:c,weight:2,fillColor:c,fillOpacity:.35}).bindPopup(popup(s)).addTo(gStreets);continue}
+      L.polyline(Ln,{color:c,weight:12,opacity:.18,interactive:false}).addTo(gStreets);
+      L.polyline(Ln,{color:c,weight:4,opacity:.95}).bindPopup(popup(s)).addTo(gStreets);
+      if(s.abb&&!s.pending)L.polyline(Ln,{color:COL.S,weight:2,opacity:1,dashArray:'6 8',interactive:false}).addTo(gStreets);
+    }}
+}
+function convexHull(P){P=P.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);if(P.length<3)return P;const cr=(o,a,b)=>(a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0]);const lo=[],up=[];for(const p of P){while(lo.length>1&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(const p of P.reverse()){while(up.length>1&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}return lo.slice(0,-1).concat(up.slice(0,-1))}
+function inHull(p){if(!hull)return false;const P=proj(p);let ins=false;for(let i=0,j=hull.length-1;i<hull.length;j=i++){const a=hull[i],b=hull[j];if(((a[1]>P[1])!==(b[1]>P[1]))&&(P[0]<(b[0]-a[0])*(P[1]-a[1])/(b[1]-a[1])+a[0]))ins=!ins}return ins}
+function areaZone(p){if(inHull(p))return'A';return hav(p,CENTER)<2200?'B':null}
+const meIcon=L.divIcon({className:'',html:'<div class="meRing"></div><div class="me">🧍</div>',iconSize:[30,34],iconAnchor:[15,30]});
+const destIcon=L.divIcon({className:'',html:'<div class="pin">📍</div>',iconSize:[28,28],iconAnchor:[14,26]});
+const pkIcon=(t,c)=>L.divIcon({className:'',html:`<div class="pk" style="--c:${c}">${t}</div>`,iconSize:[26,26],iconAnchor:[13,13]});
+
+/* ---------------- geometria da OpenStreetMap ---------------- */
+const GEO_KEY='bn-geo-v2';
+function applyGeo(g){let n=0;for(const s of S){if(g[s.id]&&g[s.id].length){s.lines=g[s.id];n++}}return n}
+async function loadGeo(){
+  const c=store.get(GEO_KEY,null);
+  if(c&&Date.now()-c.t<30*864e5){const n=applyGeo(c.g);setGeo(n);drawStreets();render();return}
+  drawStreets();setGeo(0,'scarico le strade…');
+  try{
+    const re=S.map(s=>s.re.replace(/\^|\.\*/g,'')).join('|');
+    const q=`[out:json][timeout:25];way["name"~"${re}",i](41.100,14.720,41.160,14.830);out tags geom;`;
+    const r=await fetch('https://overpass-api.de/api/interpreter',{method:'POST',body:'data='+encodeURIComponent(q),headers:{'Content-Type':'application/x-www-form-urlencoded'}});
+    if(!r.ok)throw 0;const j=await r.json();const g={};
+    for(const el of j.elements||[]){
+      const t=el.tags||{};if(!(t.highway||t.place||t.amenity==='parking'||t.area))continue;
+      const s=S.find(s=>s.rx.test(t.name||''));if(!s||!el.geometry)continue;
+      let pts=el.geometry.map(p=>[+p.lat.toFixed(6),+p.lon.toFixed(6)]);
+      if(s.clip){pts=pts.filter(p=>hav(p,s.clip.c)<=s.clip.r);if(pts.length<2)continue}
+      if(hav(pts[0],CENTER)>4500)continue;
+      (g[s.id]=g[s.id]||[]).push(pts);
+    }
+    store.set(GEO_KEY,{t:Date.now(),g});const n=applyGeo(g);setGeo(n);drawStreets();render();
+  }catch(e){setGeo(0,'offline: posizioni approssimate')}
+}
+function setGeo(n,msg){$('geoState').textContent=msg||`Geometria strade: ${n}/${S.length} da OpenStreetMap${n<S.length?' (le altre approssimate)':''}.`}
+
+/* ---------------- GPS ---------------- */
+function setPill(){const d=$('gpsDot'),t=$('gpsTxt');d.className='dot'+(src==='gps'?' on':src==='manual'?' man':'');
+  t.textContent=src==='gps'?`GPS ±${Math.round(pos.acc)} m`:src==='manual'?'Manuale':src==='err'?'GPS off':'GPS…'}
+function startGps(){
+  if(!navigator.geolocation){src='err';setPill();render();return}
+  if(watchId!=null)navigator.geolocation.clearWatch(watchId);
+  watchId=navigator.geolocation.watchPosition(p=>{pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};src='gps';setPill();render();placeMe()},
+    ()=>{if(src!=='manual'){src='err';setPill();render()}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+function setManual(ll){if(watchId!=null){navigator.geolocation.clearWatch(watchId);watchId=null}pos={lat:ll[0],lon:ll[1],acc:0};src='manual';setPill();render();placeMe()}
+function placeMe(){if(!pos)return;const ll=[pos.lat,pos.lon];if(!meMarker)meMarker=L.marker(ll,{icon:meIcon,zIndexOffset:1000}).addTo(map);else meMarker.setLatLng(ll)}
+
+/* ---------------- LIVE ---------------- */
+function setMode(m){mode=m;store.set('bn-mode',m);$('seg').classList.toggle('abb',m==='abb');$('mTicket').classList.toggle('on',m==='ticket');$('mAbb').classList.toggle('on',m==='abb');$('pTicket').hidden=m!=='ticket';$('pAbb').hidden=m!=='abb';render()}
+function sliderFill(el){el.style.setProperty('--p',((el.value-el.min)/(el.max-el.min)*100)+'%')}
+function zoneTag(z){return z==='AB'?'<span class="tag tA">A</span><span class="tag tB">B</span>':`<span class="tag t${z}">Zona ${z}</span>`}
+function costBlock(z,start,end,sid,linesEl,notesEl,bigEl){
+  const zs=z==='AB'?['A','B']:[z];const res=zs.map(k=>({k,c:cost(k,start,end,sid)}));
+  const main=res[res.length-1].c;
+  bigEl.innerHTML=z==='AB'?`${eur(res[1].c.tot)} <small>– ${eur(res[0].c.tot).slice(2)}</small>`:eur(main.tot);
+  if(linesEl)linesEl.innerHTML=res.map(({k,c})=>`<div><span>Zona ${k} · ${dur(c.paid)} a pagamento</span><span>${eur(c.tot)}</span></div>`).join('')+`<div><span>Fascia oraria a pagamento</span><span>9:00 – 20:00</span></div>`;
+  const n=[];
+  if(main.paid===0&&!main.notes.length)n.push(['ok','In questo intervallo la sosta è libera: si paga solo dalle 9 alle 20.']);
+  main.notes.forEach(x=>n.push(['ok',x]));
+  if(main.daily)n.push(['ok','Conviene il biglietto giornaliero: '+(z==='A'?'6 €':'3 €')+' per tutta la giornata.']);
+  if(main.min)n.push(['','Applicato l\'importo minimo.']);
+  if(z==='AB')n.push(['','Via del Sole è mista: controlla sul cartello se il tuo stallo è in Zona A o B.']);
+  if(notesEl)notesEl.innerHTML=n.map(([c,t])=>`<div class="note ${c}">${esc(t)}</div>`).join('');
+  return res;
+}
+function render(){
+  const now=new Date();$('clock').textContent=hhmm(now);
+  const orb=$('orb');
+  if(!pos){$('whereStreet').textContent=src==='err'?'GPS non disponibile':'In attesa del GPS…';$('whereNote').innerHTML=src==='err'?'Consenti la posizione al browser, oppure tocca <b>Imposta posizione a mano</b>.':'';$('orbZ').textContent='–';orb.style.setProperty('--c','var(--mut)');renderRoute();return}
+  const p=[pos.lat,pos.lon],nb=nearest(p),on=nb&&nb.d<=Math.max(60,Math.min(pos.acc||0,90));
+  const az=areaZone(p),z=on?nb.s.z:(nb&&nb.d<=150?nb.s.z:az);
+  $('whereLbl').textContent=on?'Sei su':'Vicino a';
+  $('whereStreet').textContent=nb?nb.s.n:'—';
+  $('whereTags').innerHTML=(z?zoneTag(z):'<span class="tag tW">Fuori area</span>')+(on&&nb.s.abb&&!nb.s.pending?'<span class="tag tS">Abbonamento</span>':'');
+  $('orbZ').textContent=z==='AB'?'A/B':(z||'∅');orb.style.setProperty('--c',z==='A'?'var(--A)':z==='B'?'var(--B)':z==='AB'?'#b07bff':'var(--mut)');
+  $('whereNote').innerHTML=on?`Strisce blu a ${fmtD(nb.d)} · ${src==='manual'?'posizione manuale':'precisione ±'+Math.round(pos.acc)+' m'}`:
+    `Nessuna striscia blu nota qui. La più vicina è <b>${esc(nb.s.n)}</b> (${fmtD(nb.d)}).${az?` Sei nell'area della <b>Zona ${az}</b>.`:' Sei fuori dall\'area a pagamento.'}`;
+  $('mapHere').innerHTML=`<b>${z==='AB'?'A/B':z||'—'}</b> · ${esc(nb.s.n)}<br><span class="mut">${z?(z==='A'?'1,50 €/h':z==='B'?'0,80 €/h':'0,80–1,50 €/h'):'fuori area'}</span>`;
+  // ticket
+  const sl=$('liveSlider'),m=+sl.value,end=new Date(now.getTime()+m*6e4);sliderFill(sl);
+  $('liveUntil').textContent=hhmm(end)+(end.getDate()!==now.getDate()?' (domani)':'');
+  if(z){costBlock(z,now,end,nb.s.id,$('liveLines'),$('liveNotes'),$('liveCost'));$('liveRate').textContent=`${dur(m)} di sosta · Zona ${z==='AB'?'A/B':z}`}
+  else{$('liveCost').textContent='€ 0,00';$('liveRate').textContent='Qui non risultano strisce blu';$('liveLines').innerHTML='';$('liveNotes').innerHTML=''}
+  // abbonamento
+  const okAbb=on&&nb.s.abb&&!nb.s.pending;
+  if(okAbb){$('abbStatus').innerHTML=`<div class="yes">✓ VALIDO QUI</div><p class="mut" style="margin:6px 0 0">${esc(nb.s.n)} · stalli n. <b style="color:var(--ink)">${esc(nb.s.abb)}</b>. Controlla il numero dello stallo e il cartello.</p>`;$('abbBtns').innerHTML=''}
+  else{const na=nearest(p,s=>s.abb&&!s.pending);
+    $('abbStatus').innerHTML=`<div class="no">✕ NON VALIDO QUI</div><p class="mut" style="margin:6px 0 0">Strada più vicina con abbonamento:</p><div class="street" style="margin:4px 0 0">${esc(na.s.n)}</div><div class="kv"><span>Distanza <b>${fmtD(na.d)}</b></span><span>Stalli <b>${esc(na.s.abb)}</b></span></div>`;
+    $('abbBtns').innerHTML=`<a class="btn lime" href="${gmaps(na.at)}" target="_blank" rel="noopener">🚗 Portami lì (Google Maps)</a>`}
+  renderRoute();
+}
+
+/* ---------------- PERCORSO ---------------- */
+async function search(q){
+  const box=$('sRes');box.innerHTML='<div class="mut">Cerco…</div>';
+  try{
+    const u=`https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=it&bounded=1&viewbox=14.70,41.17,14.86,41.09&accept-language=it&q=${encodeURIComponent(q+', Benevento')}`;
+    let j=await (await fetch(u)).json();
+    if(!j.length)j=await (await fetch(u.replace(encodeURIComponent(q+', Benevento'),encodeURIComponent(q)))).json();
+    if(!j.length){box.innerHTML='<div class="mut">Nessun risultato. Prova a scegliere sulla mappa.</div>';return}
+    box.innerHTML=j.map((r,i)=>`<button data-i="${i}"><b>${esc(r.display_name.split(',')[0])}</b><span class="mut">${esc(r.display_name.split(',').slice(1,3).join(','))}</span></button>`).join('');
+    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{const r=j[+b.dataset.i];setDest({n:r.display_name.split(',')[0],p:[+r.lat,+r.lon]});box.innerHTML=''});
+  }catch(e){box.innerHTML='<div class="mut">Ricerca non disponibile offline. Scegli la destinazione sulla mappa.</div>'}
+}
+function setDest(d){dest=d;store.set('bn-dest',d);const t=new Date();$('arrT').value=hhmm(new Date(t.getTime()+15*6e4));renderRoute();$('routeOut').hidden=false;$('routeOut').scrollIntoView({behavior:'smooth',block:'start'})}
+function arrival(){const v=$('arrT').value||hhmm(new Date());const[h,m]=v.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);if(d<new Date(Date.now()-3600e3))d.setDate(d.getDate()+1);return d}
+function optCard(el,{title,c,sub,price,kv,btns,extra}){el.style.setProperty('--c',c);el.innerHTML=`<h3>${sub}</h3><div class="head"><div class="ttl">${title}</div>${price?`<div class="price">${price}</div>`:''}</div><div class="kv">${kv}</div>${extra||''}<div class="row">${btns}</div>`}
+function renderRoute(){
+  if(!dest){$('routeOut').hidden=true;return}
+  $('routeOut').hidden=false;$('dName').textContent=dest.n;
+  if(!$('arrT').value)$('arrT').value=hhmm(new Date(Date.now()+15*6e4));
+  const sl=$('rSlider'),m=+sl.value;sliderFill(sl);const a=arrival(),e=new Date(a.getTime()+m*6e4);
+  $('rUntil').textContent=hhmm(e)+(e.getDate()!==a.getDate()?' (domani)':'')+' · '+dur(m);
+  const D=dest.p,from=pos?[pos.lat,pos.lon]:null;
+  // abbonamento
+  const na=nearest(D,s=>s.abb&&!s.pending),wa=walk(na.d);
+  optCard($('oAbb'),{sub:'Se hai l\'abbonamento',c:'var(--S)',title:esc(na.s.n),price:'€ 0',
+    kv:`<span>Stalli <b>${esc(na.s.abb)}</b></span><span>A piedi <b>${fmtD(wa.m)} · ~${wa.min} min</b></span>`,
+    btns:`<a class="btn lime" href="${gmaps(na.at,'driving',from)}" target="_blank" rel="noopener">🚗 Naviga</a><a class="btn" href="${gmaps(D,'walking',na.at)}" target="_blank" rel="noopener">🚶 A piedi</a>`});
+  // ticket
+  const nt=nearest(D),wt=walk(nt.d),z=nt.s.z;const tmp=document.createElement('div');
+  const res=costBlock(z,a,e,nt.s.id,null,null,tmp);
+  const cMain=res[res.length-1].c;
+  const notes=[...cMain.notes];if(cMain.daily)notes.push('Biglietto giornaliero applicato');if(cMain.paid===0&&!cMain.notes.length)notes.push('Fuori orario: sosta libera');
+  optCard($('oTicket'),{sub:'Con ticket orario · strisce blu più vicine',c:z==='A'?'var(--A)':z==='B'?'var(--B)':'#b07bff',title:esc(nt.s.n),price:tmp.innerHTML.replace(/<small>.*<\/small>/,''),
+    kv:`<span>${zoneTag(z)}</span><span>Tariffa <b>${z==='A'?'1,50':z==='B'?'0,80':'0,80–1,50'} €/h</b></span><span>A piedi <b>${fmtD(wt.m)} · ~${wt.min} min</b></span>`,
+    extra:notes.map(t=>`<div class="note ok" style="margin-bottom:10px">${esc(t)}</div>`).join('')+(z==='AB'?'<div class="note" style="margin-bottom:10px">Via mista: in Zona A pagheresti '+eur(res[0].c.tot)+'.</div>':''),
+    btns:`<a class="btn pri" href="${gmaps(nt.at,'driving',from)}" target="_blank" rel="noopener">🚗 Naviga</a><a class="btn" href="${gmaps(D,'walking',nt.at)}" target="_blank" rel="noopener">🚶 A piedi</a>`});
+  // alternativa più economica
+  const oc=$('oCheap');
+  if(z!=='B'){const nb=nearest(D,s=>s.z==='B'),wb=walk(nb.d),cb=cost('B',a,e,nb.s.id),save=cost('A',a,e,nt.s.id).tot-cb.tot;
+    oc.hidden=false;
+    optCard(oc,{sub:save>0?`Risparmi ${eur(save)} in Zona B`:'Alternativa in Zona B',c:'var(--B)',title:esc(nb.s.n),price:eur(cb.tot),
+      kv:`<span>${zoneTag('B')}</span><span>A piedi dalla destinazione <b>${fmtD(wb.m)} · ~${wb.min} min</b></span><span>+${Math.max(0,wb.min-wt.min)} min rispetto alla Zona A</span>`,
+      btns:`<a class="btn pri" href="${gmaps(nb.at,'driving',from)}" target="_blank" rel="noopener">🚗 Naviga</a><a class="btn" href="${gmaps(D,'walking',nb.at)}" target="_blank" rel="noopener">🚶 A piedi</a>`});
+    oc._p=nb.at;
+  }else{oc.hidden=false;optCard(oc,{sub:'Fascia più economica',c:'var(--S)',title:'Sei già in Zona B',kv:'<span>È la tariffa più bassa disponibile in città (0,80 €/h).</span>',btns:''});oc._p=null}
+  // layer mappa
+  gRoute.clearLayers();
+  L.marker(D,{icon:destIcon}).bindPopup('<b>'+esc(dest.n)+'</b>').addTo(gRoute);
+  const add=(p,t,c)=>{L.marker(p,{icon:pkIcon(t,c)}).addTo(gRoute);L.polyline([p,D],{color:c,weight:2,dashArray:'3 6',opacity:.8,interactive:false}).addTo(gRoute)};
+  add(na.at,'◎',COL.S);add(nt.at,z==='AB'?'AB':z,COL[z]);if(oc._p)add(oc._p,'B',COL.B);
+}
+
+/* ---------------- navigazione ---------------- */
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==='v-'+v));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));if(v==='map')setTimeout(()=>map.invalidateSize(),60);store.set('bn-view',v)}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+function startPick(kind){picking=kind;$('pickHint').textContent=kind==='me'?'Tocca dove ti trovi':'Tocca la destinazione';$('pickHint').style.display='block';$('mManual').classList.toggle('on',kind==='me');show('map')}
+map.on('click',e=>{if(!picking)return;const ll=[e.latlng.lat,e.latlng.lng];$('pickHint').style.display='none';$('mManual').classList.remove('on');
+  if(picking==='me'){setManual(ll);show('live')}else{show('route');setDest({n:'Punto sulla mappa',p:ll})}picking=null});
+
+$('mTicket').onclick=()=>setMode('ticket');$('mAbb').onclick=()=>setMode('abb');
+$('liveSlider').oninput=render;$('rSlider').oninput=renderRoute;$('arrT').onchange=renderRoute;
+$('goMap').onclick=()=>{show('map');if(pos)map.setView([pos.lat,pos.lon],17)};
+$('setManual').onclick=()=>startPick('me');$('mManual').onclick=()=>startPick('me');
+$('mGps').onclick=()=>{src='none';setPill();startGps()};
+$('mLocate').onclick=()=>{if(pos)map.setView([pos.lat,pos.lon],17)};
+$('pickMap').onclick=()=>startPick('dest');
+$('routeOnMap').onclick=()=>{show('map');if(dest){const b=L.latLngBounds([dest.p]);gRoute.eachLayer(l=>l.getLatLng&&b.extend(l.getLatLng()));map.fitBounds(b.pad(.4))}};
+$('sForm').onsubmit=e=>{e.preventDefault();const q=$('sIn').value.trim();if(q)search(q)};
+
+/* info statiche */
+$('chipsA').innerHTML=S.filter(s=>s.z!=='B').map(s=>`<span>${esc(s.n)}</span>`).join('');
+$('abbList').innerHTML=S.filter(s=>s.abb).map(s=>`<li><span>${esc(s.n)}</span><span>${esc(s.abb)}</span></li>`).join('');
+
+setMode(mode);setPill();sliderFill($('liveSlider'));sliderFill($('rSlider'));
+show(store.get('bn-view','live'));
+loadGeo();startGps();setInterval(render,30000);
+}
+</script>
+</body>
+</html>
